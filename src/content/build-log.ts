@@ -30,6 +30,13 @@ export type BuildEntry = {
 export const ENTRIES: BuildEntry[] = [
   {
     date: "2026-12-22",
+    title: "Review integration dry runs",
+    summary: "Administrators can save mapping versions, preview sample rows and approve a dry run under Settings → Administration → Integrations.",
+    changes: ["Review proposed differences and conflicts, cancel a run or verify it against current data. Dry runs skip all operational changes."],
+    note: "No additional migration. Requires the integration foundation migration.",
+  },
+  {
+    date: "2026-12-22",
     title: "Check incoming records for conflicts",
     summary: "Added internal checks for repeated identifiers, local edits and conflicting asset matches before future imports.",
     changes: ["Mapping rules can translate dates, units and codes. Existing Data Import and planning calculations are unchanged."],

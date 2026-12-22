@@ -317,5 +317,10 @@ constraints and an immutable profile trigger. Preserve them in future migrations
 
 Phase 0.4 adds a pure mapping and reconciliation engine for the five record
 kinds. It requires a trusted, organization-scoped snapshot and performs no
-writes. The profile editor, snapshot loader and approval workflow are pending.
+writes. Phase 0.5 connects the profile editor, snapshot loader and approval workflow for dry runs only.
 See [preview contracts and an example](INTEGRATIONS.md#phase-04-preview-engine).
+
+Phase 0.5 is under Settings → Administration → Integrations → Profiles & dry runs.
+Approvals apply only to dry runs. Verification records skipped rows. The latest
+50 summaries appear in history. Details expire after seven days and are cleared
+when the organization next stages a preview. See the [dry-run guide](INTEGRATIONS.md#phase-05-dry-runs).

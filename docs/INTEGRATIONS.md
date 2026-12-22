@@ -3,7 +3,7 @@
 Phase 0.1 provides [normalized record schemas](../src/domain/integrations/contracts.ts)
 and [synthetic fixtures](../scripts/integrations.test.ts). Run `npm run qa:integrations`
 without credentials or a database. Phase 0.2 defines storage only. Phase 0.3 uses only the source registry.
-The processing workflow below describes future work.
+Phase 0.5 supports dry runs. File adapters and operational writes are future work.
 
 ## Boundary between adapters and the application
 
@@ -73,7 +73,7 @@ identities over 2400 UTF-8 bytes combined across organization ID, source ID,
 namespace and external ID. This protects the PostgreSQL B-tree index. Mapping
 and audit JSON still require application validation and redaction. Actor IDs
 are historical strings. Future handlers must derive them from authenticated
-sessions and authorize every lookup. Expiry is metadata until cleanup exists.
+sessions and authorize every lookup. Expired row details are hidden and scrubbed on subsequent staging.
 Keep these tables outside SQL console, report and AI allowlists.
 
 After approval test fresh application and replay in a disposable PostGIS database.
@@ -89,7 +89,7 @@ Phase 0.3 provides administrator-only source registration, renaming and status c
 Phase 0.5 adds approval, execution and recovery controls. Phase 1 connects
 file adapters and record writers. Existing Data Import remains independent.
 
-Stage and validate without changing operational data. Block approval on errors
+For Phase 1, stage and validate without changing operational data. Block approval on errors
 or unresolved conflicts. On commit recheck permissions, organization, enabled
 source, profile and target versions. Claim runs atomically. Commit bounded batches
 with target writes, geometry or scores, identities and outcomes in one transaction.
@@ -107,8 +107,8 @@ pre-import baselines and confirm saved plans survive changed inputs.
 Call `reconcile(snapshot, profile.mapping, rows)` in
 [src/domain/integrations/reconciliation.ts](../src/domain/integrations/reconciliation.ts)
 on the server. This pure function has no database or network dependency.
-Phase 0.5 must load the authorized profile version, verify its source and kind,
-and assemble a complete snapshot from trusted records. Never accept a snapshot
+Phase 0.5 loads the authorized profile version, verifies its source and kind,
+and assembles a candidate snapshot from trusted records. Never accept a snapshot
 or ownership rules from a browser submission. The function rejects inconsistent
 scopes and malformed profile structures before returning a preview.
 
@@ -150,3 +150,44 @@ the batch. A clear preview still requires approval. The normalized record is
 evidence for review. Only approved changes may be written, after rechecking
 versions, permissions, required fields and references in the future writer.
 Maintenance proposals remain previews until the history schema exists.
+
+## Phase 0.5 dry runs
+
+Open Settings → Administration → Integrations as an administrator. Enable a
+source, then open **Profiles & dry runs**. The editor accepts JSON mapping
+profiles. Choose New profile, verify the example asset type code and add rules
+for any required attributes. Save under a descriptive name. Saving again under
+the same source and name creates a new immutable version.
+
+Paste a JSON array such as `[{"ID":"001","Code":"A-1"}]` with the starter
+mapping. Use synthetic data and omit credentials. Limits are 32 KiB per profile,
+128,000 bytes and 100 rows per input and 1,000,000 bytes per generated preview.
+The array position is the row number, starting at one. The sample input uses
+the saved profile version. Numeric IDs must be supplied as strings.
+
+The organization and actor come from the administrator session. For inspection
+tests use the active whole-asset template ID as templateCode and active user ID
+as inspectorRef. Non-asset records require existing source-scoped asset links.
+There is no link writer yet. Existing code and GIS matches without links block
+approval. Correct the input or mapping and start a new preview. Validation-only
+profiles always block approval, including when all rows pass.
+
+1. Open each proposed change to review values and decisions. A dry run in
+   REVIEW can be approved. The same administrator may perform both steps.
+2. Verify an APPROVED run. Both approval and verification rebuild the preview
+   from stored mapped inputs and current database records. A disabled source
+   or changed proposal stops the operation. Cancel and create a fresh preview.
+3. COMPLETED means all rows were rechecked and marked SKIPPED. No external
+   identities, operational records, scores, plans or scenarios are written.
+   Verification is a single serializable transaction. After an interruption,
+   refresh the run and retry only if the step is still available.
+4. Recent history shows the latest 50 runs. Retain direct run links for older
+   summaries. Cancellation records the outcome. Row details expire after seven
+   days and cannot be read or approved thereafter. The next successful staging
+   operation in that organization clears expired mapped inputs, differences
+   and issues. There is no scheduled purge. Profile mappings, actor IDs,
+   summary counts and row outcome metadata remain.
+
+Before Phase 1 add explicit link resolution, file parsing, bounded operational
+writers and recovery for multi-batch work. Dry-run approvals never authorize
+a subsequent live import.

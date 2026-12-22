@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireCard } from "@/server/guard";
@@ -9,7 +10,7 @@ export default async function IntegrationsPage() {
   const sources = await listSources(organizationId);
   return (
     <>
-      <PageHeader title="Integrations" description="Register the systems that supply your utility’s data." />
+      <PageHeader actions={<Link className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" href="/settings/integrations/review">Profiles &amp; dry runs</Link>} title="Integrations" description="Register the systems that supply your utility’s data." />
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_21rem]">
         <Card className="min-w-0">
           <CardContent>

@@ -1,6 +1,7 @@
 // Synthetic records only. Run with npm run qa:integrations, without a database.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { profileConfig, previewInput, transition, readJson } from "../src/domain/integrations/workflow";
 import { reconcile, type Snapshot } from "../src/domain/integrations/reconciliation";
 import type { AssetSpec, FieldSpec } from "../src/domain/integrations/mapping";
 import { sourceChange } from "../src/domain/integrations/sources";
@@ -230,4 +231,27 @@ test("mode restrictions, retired targets and required attributes block unsafe pr
   assert.equal(reconcile(context, profile, [row({ ID: "3", Code: "M-3", Size: "" })]).blocked, true);
   assert.equal(reconcile(context, profile, [row({ Size: "" })]).items[0].action, "UNCHANGED");
   assert.throws(() => reconcile(context, { ...profile, rules: [...profile.rules, profile.rules[0]] }, [row()]));
+});
+
+test("dry runs require approval, reject stale transitions and allow cancellation", () => {
+  assert.equal(transition("REVIEW", "approve", false), "APPROVED");
+  assert.equal(transition("APPROVED", "verify", false), "COMPLETED");
+  for (const status of ["BLOCKED", "APPROVED", "COMPLETED", "CANCELLED", "FAILED"])
+    assert.throws(() => transition(status, "approve", false));
+  for (const status of ["BLOCKED", "REVIEW", "COMPLETED", "CANCELLED", "FAILED"])
+    assert.throws(() => transition(status, "verify", false));
+  assert.throws(() => transition("APPROVED", "verify", true));
+  assert.throws(() => transition("REVIEW", "approve", true));
+  assert.equal(transition("BLOCKED", "cancel", true), "CANCELLED");
+  assert.throws(() => transition("COMPLETED", "cancel", false));
+});
+
+test("dry run bounds count UTF-8 bytes and require a mapped identity", () => {
+  assert.throws(() => readJson('"é"', 3));
+  assert.throws(() => readJson("[", 1));
+  assert.equal(previewInput.safeParse(Array(100).fill({})).success, true);
+  for (const bad of [null, [], Array(101).fill({}), [1], [["x"]]])
+    assert.equal(previewInput.safeParse(bad).success, false);
+  assert.equal(profileConfig.safeParse(profile).success, true);
+  assert.equal(profileConfig.safeParse({ ...profile, rules: profile.rules.slice(1) }).success, false);
 });
