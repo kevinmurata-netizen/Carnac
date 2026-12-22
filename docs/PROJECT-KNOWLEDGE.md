@@ -305,3 +305,7 @@ Reports › Scenario Run Summary reads the latest saved results and the funded p
 - Optional: move the power sample network off McPherson, Kansas.
 - Local clean-up: throwaway database `carnac_settest`, and test waterlines
   `LS-TEST-1`…`4` in the local dev database.
+
+## 8. Integration framework
+
+Phase 0.1 adds normalized inbound record contracts and synthetic checks for both products. Run `npm run qa:integrations` without a database. See [the integration design](INTEGRATIONS.md) for the proposed persistence and approval workflow. Existing Data Import is unchanged.

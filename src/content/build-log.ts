@@ -29,6 +29,13 @@ export type BuildEntry = {
 
 export const ENTRIES: BuildEntry[] = [
   {
+    date: "2026-12-22",
+    title: "Prepare for repeat imports from utility systems",
+    summary: "Added internal checks for records from asset registers, GIS and maintenance systems.",
+    changes: ["Sample water and power records check how duplicate identifiers and invalid data are handled. Existing Data Import works as before."],
+    note: "No migration.",
+  },
+  {
     date: "2026-11-13",
     title: "Print and share scenario reports",
     summary: "Scenario Run Summary can now be printed or saved as a PDF for managers and administration teams.",
