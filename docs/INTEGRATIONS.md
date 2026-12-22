@@ -2,8 +2,8 @@
 
 Phase 0.1 provides [normalized record schemas](../src/domain/integrations/contracts.ts)
 and [synthetic fixtures](../scripts/integrations.test.ts). Run `npm run qa:integrations`
-without credentials or a database. No routes, tables or connectors use these
-contracts yet. Everything below concerning persistence and execution is proposed.
+without credentials or a database. Phase 0.2 defines storage only. No routes, writers or connectors use it yet.
+The processing workflow below describes future work.
 
 ## Boundary between adapters and the application
 
@@ -48,9 +48,9 @@ review by default and whenever a previously synchronized field changed locally.
 Only an explicitly authorized source may propose automatic replacement.
 Protect derived results even if an adapter requests them.
 
-## Persistence review for Phase 0.2
+## Phase 0.2 storage
 
-Add five empty tables with organization-scoped keys and relationships.
+The [migration](../prisma/migrations/20261222120000_integration_foundation/migration.sql) adds five empty tables with organization-scoped keys and relationships.
 
 - IntegrationSource identifies a system instance. Store no secrets.
 - IntegrationProfile stores immutable mapping versions per source.
@@ -61,8 +61,25 @@ Add five empty tables with organization-scoped keys and relationships.
 - IntegrationRunItem holds source position, identity, proposed changes, errors,
   target version and outcome. Expire staged data separately from audit metadata.
 
-Before migration approval, review tenant constraints for tables scoped through
-assets, key lengths and collation, retention, and access from SQL, reports and AI.
+Composite foreign keys enforce the chain from organization to source, profile,
+run and row. Three additional unique indexes on assets, inspections and failures
+let links verify both the organization and the event owner. Linked records
+cannot be hard deleted or reassigned without resolving links. Profile revisions
+reject edits and deletion. Use a fresh disposable database for fixtures with
+integration data because the destructive local seed cannot clear these links.
+
+Use a deterministic, case-sensitive database collation. Before staging, reject
+identities over 2400 UTF-8 bytes combined across organization ID, source ID,
+namespace and external ID. This protects the PostgreSQL B-tree index. Mapping
+and audit JSON still require application validation and redaction. Actor IDs
+are historical strings. Future handlers must derive them from authenticated
+sessions and authorize every lookup. Expiry is metadata until cleanup exists.
+Keep these tables outside SQL console, report and AI allowlists.
+
+After approval test fresh application and replay in a disposable PostGIS database.
+Check disabled defaults, duplicate identity rejection, cross-organization and
+wrong-asset targets, profile edits, negative row numbers and unapproved execution.
+Confirm a second source can map the same asset and existing import fixtures pass.
 Show migration SQL before applying even locally. Both products need owner-run
 migrations before merge.
 

@@ -433,3 +433,16 @@ anything they had changed.
 - **The demo data is entirely synthetic** — a fictional utility, fictional
   addresses, no real people — so exposure risk is low. It is still a public URL:
   anyone who has it reaches the login page.
+
+### Phase 0.2 integration storage
+
+Migration [20261222120000_integration_foundation](prisma/migrations/20261222120000_integration_foundation/migration.sql)
+is shared by Hydrocore and Powercore. The same atomic SQL supports owner-run
+production installation and verified replay. Use the normal migration workflow
+above on every site before merge. If applied manually, record it as applied
+in Prisma after successful verification. No backfill, credentials or environment
+changes are required. Schedule a quiet window because three unique indexes
+on assets, inspections and failure events briefly block writes while building.
+The five-second lock timeout limits lock acquisition only. On an error roll back
+any open transaction, investigate the conflicting objects or locks and retry
+only after resolving them. A partial installation requires review.

@@ -309,3 +309,8 @@ Reports › Scenario Run Summary reads the latest saved results and the funded p
 ## 8. Integration framework
 
 Phase 0.1 adds normalized inbound record contracts and synthetic checks for both products. Run `npm run qa:integrations` without a database. See [the integration design](INTEGRATIONS.md) for the proposed persistence and approval workflow. Existing Data Import is unchanged.
+
+Phase 0.2 defines five integration tables in migration
+`20261222120000_integration_foundation`. Sources default to disabled.
+No application workflow writes these tables yet. The schema includes SQL-only
+constraints and an immutable profile trigger. Preserve them in future migrations.

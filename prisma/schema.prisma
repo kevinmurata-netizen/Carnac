@@ -37,6 +37,7 @@ model Organization {
   componentTypes   ComponentType[]
   rollupStrategies RollupStrategy[]
 
+  integrationSources IntegrationSource[]
   @@map("organizations")
 }
 
@@ -265,6 +266,8 @@ model Asset {
 
   @@unique([organizationId, assetCode])
   @@index([assetTypeId])
+  integrationLinks IntegrationExternalId[]
+  @@unique([organizationId, id])
   @@map("assets")
 }
 
@@ -564,6 +567,8 @@ model Inspection {
   @@index([assetId])
   @@index([assetComponentId])
   @@index([parentInspectionId])
+  integrationLinks IntegrationExternalId[]
+  @@unique([assetId, id])
   @@map("inspections")
 }
 
@@ -672,6 +677,8 @@ model FailureEvent {
   consequenceNotes  String?
 
   @@index([assetId])
+  integrationLinks IntegrationExternalId[]
+  @@unique([assetId, id])
   @@map("failure_events")
 }
 
@@ -1926,4 +1933,111 @@ model SavedFilter {
 
   @@unique([organizationId, name])
   @@map("saved_filters")
+}
+
+// Inbound integrations. Composite keys keep dependent records within their
+// source and organization. The migration adds checks Prisma cannot express.
+model IntegrationSource {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  name           String       @db.VarChar(160)
+  systemType     String
+  enabled        Boolean      @default(false)
+  createdBy      String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  profiles       IntegrationProfile[]
+  identities     IntegrationExternalId[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+  @@map("integration_sources")
+}
+
+model IntegrationProfile {
+  id             String @id @default(cuid())
+  organizationId String
+  sourceId       String
+  source         IntegrationSource @relation(fields: [organizationId, sourceId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  name           String @db.VarChar(160)
+  version        Int
+  recordType     String
+  mapping        Json
+  createdBy      String
+  createdAt      DateTime @default(now())
+  runs           IntegrationRun[]
+
+  @@unique([organizationId, sourceId, id])
+  @@unique([organizationId, sourceId, name, version], map: "integration_profile_version_key")
+  @@map("integration_profiles")
+}
+
+model IntegrationExternalId {
+  id             String @id @default(cuid())
+  organizationId String
+  sourceId       String
+  source         IntegrationSource @relation(fields: [organizationId, sourceId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  recordType     String
+  namespace      String @db.VarChar(512)
+  externalId     String @db.VarChar(512)
+  // Every target has an owning asset, including inspections and failures.
+  assetId        String
+  asset          Asset @relation(fields: [organizationId, assetId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  inspectionId   String?
+  inspection     Inspection? @relation(fields: [assetId, inspectionId], references: [assetId, id], onDelete: Restrict, onUpdate: Restrict)
+  failureId      String?
+  failure        FailureEvent? @relation(fields: [assetId, failureId], references: [assetId, id], onDelete: Restrict, onUpdate: Restrict)
+  lastApplied    Json?
+  sourceModifiedAt DateTime?
+  synchronizedAt DateTime @default(now())
+
+  @@unique([organizationId, sourceId, recordType, namespace, externalId], map: "integration_identity_key")
+  @@index([organizationId, assetId])
+  @@map("integration_external_ids")
+}
+
+model IntegrationRun {
+  id             String @id @default(cuid())
+  organizationId String
+  sourceId       String
+  profileId      String
+  profile        IntegrationProfile @relation(fields: [organizationId, sourceId, profileId], references: [organizationId, sourceId, id], onDelete: Restrict, onUpdate: Restrict)
+  initiatedBy    String
+  approvedBy     String?
+  approvedAt     DateTime?
+  status         String @default("STAGING")
+  fileFingerprint String?
+  totalRows      Int @default(0)
+  summary        Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  completedAt    DateTime?
+  items          IntegrationRunItem[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, sourceId, createdAt])
+  @@map("integration_runs")
+}
+
+model IntegrationRunItem {
+  id             String @id @default(cuid())
+  organizationId String
+  runId          String
+  run            IntegrationRun @relation(fields: [organizationId, runId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  rowNumber      Int
+  status         String @default("STAGED")
+  proposedAction String?
+  targetId       String?
+  targetVersion  String?
+  normalizedData Json?
+  changes        Json?
+  issues         Json?
+  expiresAt      DateTime
+  processedAt    DateTime?
+
+  @@unique([organizationId, runId, rowNumber])
+  @@index([organizationId, runId, status])
+  @@index([expiresAt])
+  @@map("integration_run_items")
 }

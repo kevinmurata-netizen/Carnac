@@ -30,6 +30,13 @@ export type BuildEntry = {
 export const ENTRIES: BuildEntry[] = [
   {
     date: "2026-12-22",
+    title: "Prepare storage for repeat imports",
+    summary: "Added the database design for connecting utility records to their source and tracking import reviews.",
+    changes: ["New sources start disabled. Existing imports and planning calculations stay unchanged."],
+    note: "Apply 20261222120000_integration_foundation on every site before merging.",
+  },
+  {
+    date: "2026-12-22",
     title: "Prepare for repeat imports from utility systems",
     summary: "Added internal checks for records from asset registers, GIS and maintenance systems.",
     changes: ["Sample water and power records check how duplicate identifiers and invalid data are handled. Existing Data Import works as before."],
