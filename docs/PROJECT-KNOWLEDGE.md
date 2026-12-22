@@ -314,3 +314,8 @@ Phase 0.2 defines five integration tables in migration
 `20261222120000_integration_foundation`. Sources default to disabled.
 Phase 0.3 lets administrators manage source metadata under Settings → Administration → Integrations. Other roles cannot read or change sources, even through a saved permission override. Enabling a source does not initiate synchronization. The schema includes SQL-only
 constraints and an immutable profile trigger. Preserve them in future migrations.
+
+Phase 0.4 adds a pure mapping and reconciliation engine for the five record
+kinds. It requires a trusted, organization-scoped snapshot and performs no
+writes. The profile editor, snapshot loader and approval workflow are pending.
+See [preview contracts and an example](INTEGRATIONS.md#phase-04-preview-engine).

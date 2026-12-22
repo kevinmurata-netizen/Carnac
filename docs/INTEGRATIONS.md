@@ -101,3 +101,52 @@ Replay identical and reordered imports, race concurrent updates, interrupt a bat
 reject cross-organization references and verify history is recorded once.
 Compare unchanged scenario, treatment, risk and deterioration outputs against
 pre-import baselines and confirm saved plans survive changed inputs.
+
+## Phase 0.4 preview engine
+
+Call `reconcile(snapshot, profile.mapping, rows)` in
+[src/domain/integrations/reconciliation.ts](../src/domain/integrations/reconciliation.ts)
+on the server. This pure function has no database or network dependency.
+Phase 0.5 must load the authorized profile version, verify its source and kind,
+and assemble a complete snapshot from trusted records. Never accept a snapshot
+or ownership rules from a browser submission. The function rejects inconsistent
+scopes and malformed profile structures before returning a preview.
+
+- Include all matching codes, retired and deleted assets, existing locations,
+  event owners, current versions, active inspector references and allowed
+  definitions. Mark unavailable targets explicitly. Geometry targets use the
+  asset ID. Supply links only from the run source. Target values and the
+  last-applied snapshot use flattened destination names in the same units.
+- Supply one whole file as rows with distinct positive rowNumber and data.
+  A rule reads a named input, a scalar constant or ordered string parts for
+  a composite external ID. A lookup runs before conversion. Use number with a
+  positive multiplier for units, boolean for true/false or 1/0, or isoDate,
+  mdy or dmy for calendar dates. Missing and blank cells leave values alone.
+- A profile defaults to validate mode and review ownership. Other modes are
+  create, update and both. Ownership options are external, local, fill,
+  review and ignore. Lifecycle changes and first links require review.
+  A field marked preserve stays local even if present in the normalized row.
+
+Example profile for an inventory with lengths stored in metres and exported
+in kilometres, using the configured attribute code LENGTH.
+
+```json
+{
+  "kind": "ASSET",
+  "namespace": "district-1",
+  "mode": "both",
+  "rules": [
+    { "target": "externalId", "parts": ["SITE", "ID"] },
+    { "target": "assetTypeCode", "constant": "CONDUCTOR" },
+    { "target": "assetCode", "input": "FACILITY" },
+    { "target": "attributes.LENGTH", "input": "KM", "conversion": "number", "multiplier": 1000, "ownership": "fill" }
+  ]
+}
+```
+
+A preview reports original row positions, candidate targets, field decisions
+and issue counts. Empty files, validation-only runs, errors or conflicts block
+the batch. A clear preview still requires approval. The normalized record is
+evidence for review. Only approved changes may be written, after rechecking
+versions, permissions, required fields and references in the future writer.
+Maintenance proposals remain previews until the history schema exists.

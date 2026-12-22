@@ -30,6 +30,13 @@ export type BuildEntry = {
 export const ENTRIES: BuildEntry[] = [
   {
     date: "2026-12-22",
+    title: "Check incoming records for conflicts",
+    summary: "Added internal checks for repeated identifiers, local edits and conflicting asset matches before future imports.",
+    changes: ["Mapping rules can translate dates, units and codes. Existing Data Import and planning calculations are unchanged."],
+    note: "No migration.",
+  },
+  {
+    date: "2026-12-22",
     title: "Register integration sources",
     summary: "Administrators can register GIS and maintenance systems under Settings → Administration → Integrations.",
     changes: ["Add, rename, enable or disable sources. Registration stores a name and system type without connecting to the external system."],

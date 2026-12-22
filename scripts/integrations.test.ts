@@ -1,6 +1,8 @@
 // Synthetic records only. Run with npm run qa:integrations, without a database.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { reconcile, type Snapshot } from "../src/domain/integrations/reconciliation";
+import type { AssetSpec, FieldSpec } from "../src/domain/integrations/mapping";
 import { sourceChange } from "../src/domain/integrations/sources";
 import { duplicateRows, identityKey, integrationRecord, type IntegrationRecord } from "../src/domain/integrations/contracts";
 
@@ -79,4 +81,153 @@ test("source edits require a version and keep the original system", () => {
     const edit = { ...input, version: "2026-01-01T00:00:00.000Z" };
     assert.deepEqual(sourceChange.parse({ ...edit, systemType: "FILE", enabled: true }), edit);
   }
+});
+
+const context: Snapshot = {
+  ...scope, enabled: true, inspectors: new Set(["team-2"]),
+  types: new Map<string, AssetSpec>([
+    ["MAIN", {
+      geometry: "LineString", failureTypes: new Set(["LEAK"]),
+      attributes: new Map([["LENGTH", { type: "NUMBER", min: 0, required: true }],
+        ["MATERIAL", { type: "ENUM", options: ["PVC", "Steel"] }]]),
+    }],
+    ["POLE", {
+      geometry: "Point", attributes: new Map([["HEIGHT", { type: "NUMBER" }]]),
+      templates: new Map([["pole", new Map<string, FieldSpec>([
+        ["DECAY", { type: "NUMBER", required: true, min: 0, max: 10 }],
+        ["FOLLOW_UP", { type: "BOOLEAN" }],
+      ])]]),
+    }],
+  ]),
+  targets: [main, pole, { ...pole, externalId: "0002" }].map((ref, index) => ({
+    organizationId: scope.organizationId, id: String(index), version: "v1", kind: "ASSET",
+    values: { assetTypeCode: ref.assetTypeCode, assetCode: ["M-1", "P-1", "P-2"][index],
+      "attributes.LENGTH": 310, "attributes.MATERIAL": "PVC" },
+  })),
+  links: [main, pole, { ...pole, externalId: "0002" }].map((ref, index) => ({
+    ...scope, ...ref, kind: "ASSET", targetId: String(index), lastApplied: { "attributes.LENGTH": 310 },
+  })),
+};
+
+const profile = {
+  kind: "ASSET", namespace: "mains", mode: "both",
+  rules: [
+    { target: "externalId", input: "ID" },
+    { target: "assetCode", input: "Code" },
+    { target: "assetTypeCode", constant: "MAIN" },
+    { target: "attributes.LENGTH", input: "Size", conversion: "number", multiplier: 10 },
+    { target: "attributes.MATERIAL", input: "Mat", lookup: [{ from: "P", to: "PVC" }] },
+    { target: "installationDate", input: "Date", conversion: "dmy" },
+  ].map(r => ({ ...r, ownership: "external" })),
+};
+const original = { ID: "0001", Code: "M-1", Size: "31", Mat: "P", Date: "" };
+const row = (patch = {}, rowNumber = 2) => ({ rowNumber, data: { ...original, ...patch } });
+
+test("mapped repeats are unchanged, while explicit conversions produce traceable differences", () => {
+  const [repeat, created] = reconcile(context, profile, [
+    row(), row({ ID: "0003", Code: "M-3", Size: "0", Date: "31/12/2020" }, 8),
+  ]).items;
+  assert.equal(repeat.action, "UNCHANGED");
+  assert.equal(created.action, "CREATE");
+  assert.equal(created.rowNumber, 8);
+  assert.equal(created.changes.find(c => c.field === "installationDate")?.after, "2020-12-31");
+  assert.equal(created.changes.find(c => c.field === "attributes.LENGTH")?.after, 0);
+  assert.equal(reconcile(context, { ...profile, mode: "validate" }, [row()]).blocked, true);
+});
+
+test("duplicates include malformed siblings and case-insensitive code collisions", () => {
+  const result = reconcile(context, profile, [row(), row({ Code: "other", Mat: "?" }, 3),
+    row({ Code: "m-1", ID: "other" }, 4)]);
+  assert.equal(result.counts.INVALID, 3);
+  assert.equal(result.blocked, true);
+  for (const patch of [{ Size: "-1" }, { Date: "31/02/2024" }, { Mat: "X" }, { ID: 1 }])
+    assert.equal(reconcile(context, profile, [row(patch)]).counts.INVALID, 1);
+});
+
+test("reconciliation preserves local fields, reviews drift and never assigns a code match silently", () => {
+  const incoming = [row({ Size: 40 })];
+  const change = reconcile(context, profile, incoming).items[0];
+  assert.equal(change.action, "UPDATE");
+  assert.deepEqual(change.changes, [{ field: "attributes.LENGTH", before: 310, after: 400, decision: "apply" }]);
+  for (const ownership of ["local", "fill", "review"]) {
+    const rules = profile.rules.map(rule => ({ ...rule, ownership }));
+    const result = reconcile(context, { ...profile, rules }, incoming);
+    assert.equal(result.blocked, ownership === "review");
+    assert.equal(result.items[0].changes[0].decision, ownership === "review" ? "review" : "preserve");
+  }
+  const links = context.links.map(l => ({ ...l, lastApplied: { "attributes.LENGTH": 305 } }));
+  assert.equal(reconcile({ ...context, links }, profile, incoming).counts.CONFLICT, 1);
+  const link = reconcile({ ...context, links: [] }, profile, incoming);
+  assert.equal(link.items[0].action, "LINK");
+  assert.equal(link.blocked, true);
+  assert.equal(reconcile(context, profile, [row({ Code: "P-1" })]).counts.CONFLICT, 1);
+});
+
+test("reject mixed organizations, sources, disabled sources and protected destinations", () => {
+  for (const patch of [{ enabled: false }, { sourceId: "other" }, { organizationId: "other" }])
+    assert.throws(() => reconcile({ ...context, ...patch }, profile, [row()]));
+  for (const target of ["organizationId", "risk", "attributes.RISK", "condition", "scenarioId"]) {
+    const rules = [...profile.rules, { target, constant: 1 }];
+    assert.equal(reconcile(context, { ...profile, rules }, [row()]).blocked, true);
+  }
+});
+
+test("geometry, inspections, failures and maintenance require linked owners and configured metadata", () => {
+  for (const fixture of fixtures.slice(2)) {
+    const data = Object.fromEntries(Object.entries(fixture).flatMap(([key, value]) => {
+      if (["kind", "namespace"].includes(key)) return [];
+      if (["answers", "asset"].includes(key)) return Object.entries(value).map(([k, v]) => [key + "." + k, v]);
+      return [[key, value]];
+    }));
+    const rules = Object.keys(data).map(input => ({ input, target: input, ownership: "external" }));
+    const config = { kind: fixture.kind, namespace: fixture.namespace, rules, mode: "both" };
+    const rows = [{ rowNumber: 1, data }];
+    const result = reconcile(context, config, rows);
+    assert.equal(result.blocked, false, JSON.stringify(result.items[0].issues));
+    assert.equal(reconcile({ ...context, links: [] }, config, rows).blocked, true);
+    if (fixture.kind === "INSPECTION") {
+      assert.equal(reconcile({ ...context, inspectors: new Set() }, config, rows).blocked, true);
+    }
+  }
+});
+
+test("composite identities preserve site boundaries and reject missing parts", () => {
+  const rules = [{ target: "externalId", parts: ["Site", "ID"] }, ...profile.rules.slice(1)];
+  const result = reconcile(context, { ...profile, rules }, [
+    row({ Site: "x:y", ID: "z", Code: "1" }),
+    row({ Site: "x", ID: "y:z", Code: "2" }, 3),
+    row({ Site: "", ID: "z", Code: "3" }, 4),
+  ]);
+  assert.deepEqual(result.counts, { VALID: 2, INVALID: 1, CONFLICT: 0 });
+  assert.notEqual(result.items[0].record?.externalId, result.items[1].record?.externalId);
+});
+
+test("existing geometry requires approval for a new link and aliases cannot race", () => {
+  const data = { id: "g", owner: "0001", geometry: { type: "Point", coordinates: [1, 2] } };
+  const config = {
+    kind: "GEOMETRY", namespace: "map", mode: "both",
+    rules: [
+      { input: "id", target: "externalId" }, { input: "owner", target: "asset.externalId" },
+      { constant: "poles", target: "asset.namespace" }, { constant: "POLE", target: "asset.assetTypeCode" },
+      { constant: 4326, target: "srid" }, { input: "geometry", target: "geometry", ownership: "external" },
+    ],
+  };
+  const rows = [{ rowNumber: 2, data }];
+  const location = { ...context.targets[1], kind: "GEOMETRY" as const, assetIds: ["1"], values: {} };
+  const result = reconcile({ ...context, targets: [...context.targets, location] }, config, rows);
+  assert.equal(result.items[0].action, "LINK");
+  assert.equal(result.blocked, true);
+  const aliases = reconcile(context, config, [...rows, { rowNumber: 4, data: { ...data, id: "g2" } }]);
+  assert.equal(aliases.counts.CONFLICT, 2);
+});
+
+test("mode restrictions, retired targets and required attributes block unsafe proposals", () => {
+  const fresh = row({ ID: "3", Code: "M-3" });
+  assert.equal(reconcile(context, { ...profile, mode: "update" }, [fresh]).blocked, true);
+  assert.equal(reconcile(context, { ...profile, mode: "create" }, [row()]).blocked, true);
+  const targets = context.targets.map(t => ({ ...t, unavailable: true }));
+  assert.equal(reconcile({ ...context, targets }, profile, [row()]).blocked, true);
+  assert.equal(reconcile(context, profile, [row({ ID: "3", Code: "M-3", Size: "" })]).blocked, true);
+  assert.equal(reconcile(context, profile, [row({ Size: "" })]).items[0].action, "UNCHANGED");
+  assert.throws(() => reconcile(context, { ...profile, rules: [...profile.rules, profile.rules[0]] }, [row()]));
 });
