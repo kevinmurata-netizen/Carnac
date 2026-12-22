@@ -312,5 +312,5 @@ Phase 0.1 adds normalized inbound record contracts and synthetic checks for both
 
 Phase 0.2 defines five integration tables in migration
 `20261222120000_integration_foundation`. Sources default to disabled.
-No application workflow writes these tables yet. The schema includes SQL-only
+Phase 0.3 lets administrators manage source metadata under Settings → Administration → Integrations. Other roles cannot read or change sources, even through a saved permission override. Enabling a source does not initiate synchronization. The schema includes SQL-only
 constraints and an immutable profile trigger. Preserve them in future migrations.

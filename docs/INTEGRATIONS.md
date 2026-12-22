@@ -2,7 +2,7 @@
 
 Phase 0.1 provides [normalized record schemas](../src/domain/integrations/contracts.ts)
 and [synthetic fixtures](../scripts/integrations.test.ts). Run `npm run qa:integrations`
-without credentials or a database. Phase 0.2 defines storage only. No routes, writers or connectors use it yet.
+without credentials or a database. Phase 0.2 defines storage only. Phase 0.3 uses only the source registry.
 The processing workflow below describes future work.
 
 ## Boundary between adapters and the application
@@ -85,7 +85,7 @@ migrations before merge.
 
 ## Execution and verification
 
-Phase 0.3 adds administrator configuration. Phase 0.4 prepares previews.
+Phase 0.3 provides administrator-only source registration, renaming and status changes. System types stay fixed. New sources start disabled and no credentials are needed. Phase 0.4 prepares previews.
 Phase 0.5 adds approval, execution and recovery controls. Phase 1 connects
 file adapters and record writers. Existing Data Import remains independent.
 

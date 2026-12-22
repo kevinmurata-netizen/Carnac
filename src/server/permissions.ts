@@ -61,7 +61,10 @@ const FULL: ResourceAccess = { read: true, write: true, visible: true };
  */
 export const DEFAULT_ACCESS: ResourceAccess = { read: true, write: false, visible: true };
 
+const fixedCards = new Set(SETTINGS_CARDS.filter(c => c.administratorOnly).map(c => resourceKey("card", c.href)));
+
 export function defaultAccessFor(resource: string, roleCode: string): ResourceAccess {
+  if (fixedCards.has(resource)) return roleCode === ADMINISTRATOR_CODE ? FULL : { read: false, write: false, visible: false };
   if (resource.startsWith("page:")) {
     return { read: true, write: roleCode !== READ_ONLY_CODE, visible: true };
   }
@@ -104,7 +107,7 @@ export function governedPages(): Array<{ href: string; label: string; group: str
 export function allResourceKeys(): Set<string> {
   return new Set([
     ...governedPages().map((p) => resourceKey("page", p.href)),
-    ...SETTINGS_CARDS.map((c) => resourceKey("card", c.href)),
+    ...SETTINGS_CARDS.filter(c => !c.administratorOnly).map((c) => resourceKey("card", c.href)),
   ]);
 }
 
@@ -160,6 +163,7 @@ export async function getPermissions(organizationId: string, roleId: string): Pr
 
   const access = (resource: string): ResourceAccess => {
     if (isAdministrator) return FULL;
+    if (fixedCards.has(resource)) return defaultAccessFor(resource, roleCode);
     const stored = overrides.get(resource) ?? inheritedOverride(resource, overrides);
     if (!stored) return defaultAccessFor(resource, roleCode);
     // Write without read would be a contradiction the UI cannot express and
@@ -255,7 +259,7 @@ export async function getRoleMatrix(
   }));
 
   for (const tab of SETTINGS_TABS) {
-    const cards = SETTINGS_CARDS.filter((c) => c.tab === tab.key);
+    const cards = SETTINGS_CARDS.filter((c) => c.tab === tab.key && !c.administratorOnly);
     if (cards.length === 0) continue;
     sections.push({
       group: `Settings — ${tab.label}`,

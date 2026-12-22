@@ -1,6 +1,7 @@
 // Synthetic records only. Run with npm run qa:integrations, without a database.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { sourceChange } from "../src/domain/integrations/sources";
 import { duplicateRows, identityKey, integrationRecord, type IntegrationRecord } from "../src/domain/integrations/contracts";
 
 const scope = { organizationId: "demo", sourceId: "gis" };
@@ -59,4 +60,23 @@ test("reject invalid historical events and repeated work order assets", () => {
     { ...fixtures[4], inspectorRef: "" }, { ...fixtures[5], repairCost: -1 },
     { ...fixtures[6], assets: [pole, pole] }, { ...fixtures[6], resetCondition: true },
   ]) assert.equal(integrationRecord.safeParse(row).success, false);
+});
+
+test("sources accept known systems and discard client-supplied ownership and activation", () => {
+  const input = { action: "create", systemType: "ARCGIS", name: " Region 1 " };
+  assert.deepEqual(sourceChange.parse({ ...input, organizationId: "other", enabled: true }),
+    { ...input, name: "Region 1" });
+  for (const patch of [{ name: "   " }, { name: "https://example.invalid" }, { name: "x".repeat(161) },
+    { systemType: "unknown" }, { action: "delete" }]) {
+    assert.equal(sourceChange.safeParse({ ...input, ...patch }).success, false);
+  }
+});
+
+test("source edits require a version and keep the original system", () => {
+  for (const id of ["cl12345678901234567890123", "46dbf294-3483-4731-8100-b45683abdb17"]) {
+    const input = { id, action: "rename", name: "West" };
+    assert.equal(sourceChange.safeParse(input).success, false);
+    const edit = { ...input, version: "2026-01-01T00:00:00.000Z" };
+    assert.deepEqual(sourceChange.parse({ ...edit, systemType: "FILE", enabled: true }), edit);
+  }
 });

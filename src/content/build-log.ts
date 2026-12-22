@@ -30,6 +30,13 @@ export type BuildEntry = {
 export const ENTRIES: BuildEntry[] = [
   {
     date: "2026-12-22",
+    title: "Register integration sources",
+    summary: "Administrators can register GIS and maintenance systems under Settings → Administration → Integrations.",
+    changes: ["Add, rename, enable or disable sources. Registration stores a name and system type without connecting to the external system."],
+    note: "No additional migration. Requires the integration foundation migration.",
+  },
+  {
+    date: "2026-12-22",
     title: "Prepare storage for repeat imports",
     summary: "Added the database design for connecting utility records to their source and tracking import reviews.",
     changes: ["New sources start disabled. Existing imports and planning calculations stay unchanged."],
