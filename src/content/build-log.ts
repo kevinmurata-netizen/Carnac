@@ -30,6 +30,13 @@ export type BuildEntry = {
 export const ENTRIES: BuildEntry[] = [
   {
     date: "2026-12-22",
+    title: "Synchronize assets from CSV",
+    summary: "Administrators can map CSV columns, review changes and approve inventory updates under Settings → Administration → Integrations.",
+    changes: ["Save mappings for repeat uploads, confirm new links and keep local edits safe. Imports never delete assets or rerun plans."],
+    note: "Requires the integration foundation migration. No further migration.",
+  },
+  {
+    date: "2026-12-22",
     title: "Review integration dry runs",
     summary: "Administrators can save mapping versions, preview sample rows and approve a dry run under Settings → Administration → Integrations.",
     changes: ["Review proposed differences and conflicts, cancel a run or verify it against current data. Dry runs skip all operational changes."],

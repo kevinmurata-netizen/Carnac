@@ -5,6 +5,8 @@ import { reconcile } from "@/domain/integrations/reconciliation";
 import { previewInput, profileConfig, readJson, ReviewError, transition, type ReviewAction } from "@/domain/integrations/workflow";
 import { loadSnapshot } from "./snapshot";
 
+const dryRun = { path: ["dryRun"], equals: true };
+
 type Actor = { organizationId: string; userId: string };
 const options = { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 15000 };
 const json = (value: unknown): Prisma.InputJsonValue => JSON.parse(JSON.stringify(value));
@@ -45,16 +47,20 @@ async function preview(db: Prisma.TransactionClient, organizationId: string, pro
     summary: { ...result.counts, mode: config.mode, dryRun: true } };
 }
 
+export async function scrubExpired(db: Prisma.TransactionClient, organizationId: string) {
+  // Hide expired payloads immediately on reads and scrub them on the next
+  // successful staging operation. Keep row positions and outcomes for audit.
+  await db.integrationRunItem.updateMany({
+    where: { organizationId, expiresAt: { lte: new Date() }, normalizedData: { not: Prisma.DbNull } },
+    data: { normalizedData: Prisma.DbNull, changes: Prisma.DbNull, issues: Prisma.DbNull },
+  });
+}
+
 export async function stageRun({ organizationId, userId }: Actor, profileId: string, text: string) {
   const raw = readJson(text, 128000);
   return prisma.$transaction(async db => {
     const result = await preview(db, organizationId, profileId, raw);
-    // Hide expired payloads immediately on reads and scrub them on the next
-    // successful staging operation. Keep row positions and outcomes for audit.
-    await db.integrationRunItem.updateMany({
-      where: { organizationId, expiresAt: { lte: new Date() }, normalizedData: { not: Prisma.DbNull } },
-      data: { normalizedData: Prisma.DbNull, changes: Prisma.DbNull, issues: Prisma.DbNull },
-    });
+    await scrubExpired(db, organizationId);
     const expiresAt = new Date(Date.now() + 7 * 86400000);
     const run = await db.integrationRun.create({ data: {
       organizationId, profileId, initiatedBy: userId, sourceId: result.sourceId, summary: result.summary,
@@ -71,7 +77,7 @@ export async function stageRun({ organizationId, userId }: Actor, profileId: str
 // refresh and retry an uncommitted step. A committed step cannot run twice.
 export async function reviewRun({ organizationId, userId }: Actor, id: string, action: ReviewAction) {
   return prisma.$transaction(async db => {
-    const run = await db.integrationRun.findFirstOrThrow({ where: { organizationId, id },
+    const run = await db.integrationRun.findFirstOrThrow({ where: { organizationId, id, summary: dryRun },
       include: { items: { where: { organizationId }, orderBy: { rowNumber: "asc" } } } });
     const now = new Date();
     const expired = run.items.some(item => item.expiresAt <= now || !item.normalizedData);
@@ -103,11 +109,11 @@ export async function reviewRun({ organizationId, userId }: Actor, id: string, a
 export async function workspace(organizationId: string, runId?: string) {
   const now = new Date();
   const [profiles, runs, run, types] = await Promise.all([
-    prisma.integrationProfile.findMany({ where: { organizationId, source: { enabled: true } },
+    prisma.integrationProfile.findMany({ where: { organizationId, source: { enabled: true }, mapping: { path: ["kind"], string_starts_with: "" } },
       orderBy: { createdAt: "desc" }, include: { source: { select: { name: true } } } }),
-    prisma.integrationRun.findMany({ where: { organizationId }, orderBy: { createdAt: "desc" }, take: 50,
+    prisma.integrationRun.findMany({ where: { organizationId, summary: dryRun }, orderBy: { createdAt: "desc" }, take: 50,
       include: { profile: { select: { name: true, version: true, source: { select: { name: true } } } } } }),
-    runId ? prisma.integrationRun.findFirst({ where: { organizationId, id: runId },
+    runId ? prisma.integrationRun.findFirst({ where: { organizationId, id: runId, summary: dryRun },
       include: { profile: { include: { source: { select: { name: true, enabled: true } } } },
         items: { where: { organizationId, expiresAt: { gt: now } }, orderBy: { rowNumber: "asc" } } } }) : null,
     prisma.assetType.findMany({ where: { organizationId }, select: { code: true }, orderBy: { code: "asc" } }),

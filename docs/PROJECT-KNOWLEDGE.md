@@ -324,3 +324,10 @@ Phase 0.5 is under Settings → Administration → Integrations → Profiles & d
 Approvals apply only to dry runs. Verification records skipped rows. The latest
 50 summaries appear in history. Details expire after seven days and are cleared
 when the organization next stages a preview. See the [dry-run guide](INTEGRATIONS.md#phase-05-dry-runs).
+
+Phase 1A adds **Sync assets from CSV** beside Profiles & dry runs. This
+administrator workflow can write inventory after explicit approval. It uses
+the Phase 0.2 schema and separate asset-csv-v1 profile mappings. Keep dry-run
+actions isolated. See [CSV synchronization](INTEGRATIONS.md#phase-1a-inventory-synchronization)
+for limits, field policies, replay and regression checks. Geometry stays in
+the existing workflows until Phase 1B.

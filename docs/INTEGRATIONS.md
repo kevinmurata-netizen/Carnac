@@ -3,7 +3,7 @@
 Phase 0.1 provides [normalized record schemas](../src/domain/integrations/contracts.ts)
 and [synthetic fixtures](../scripts/integrations.test.ts). Run `npm run qa:integrations`
 without credentials or a database. Phase 0.2 defines storage only. Phase 0.3 uses only the source registry.
-Phase 0.5 supports dry runs. File adapters and operational writes are future work.
+Phase 0.5 supports dry runs. Phase 1A adds CSV inventory writes.
 
 ## Boundary between adapters and the application
 
@@ -188,6 +188,64 @@ profiles always block approval, including when all rows pass.
    and issues. There is no scheduled purge. Profile mappings, actor IDs,
    summary counts and row outcome metadata remain.
 
-Before Phase 1 add explicit link resolution, file parsing, bounded operational
-writers and recovery for multi-batch work. Dry-run approvals never authorize
+Phase 1A adds explicit link resolution, CSV parsing and bounded asset
+writes. Multi-batch recovery remains future work. Dry-run approvals never authorize
 a subsequent live import.
+
+## Phase 1A inventory synchronization
+
+Administrators open **Settings → Administration → Integrations → Sync assets
+from CSV**. Enable a registered source first. This screen has its own mapping
+format, preview history and approval action. An approved dry run never grants
+write permission. The original Data Import screen remains available.
+
+1. Pick the source, asset type and a stable namespace (usually the exporting
+   site or layer). Keep these three choices constant on later uploads. Choose
+   a mapping name. Reusing it with changed settings creates another revision.
+2. Choose Validate only, Create only, Update only or Create and update.
+   Validate only cannot apply changes. Update only can link a confirmed
+   existing asset. Create only rejects existing codes and identities.
+3. Upload a comma-delimited UTF-8 file with unique headers. The limit per
+   atomic batch is 100 data records, 256 columns, 512,000 bytes, 65,536
+   characters per record and 1 MB of projected input. A header counts as
+   record 1. Quoted commas, embedded newlines and a BOM are supported.
+4. Choose the external ID and inventory asset code columns. Preserve leading
+   zeroes at export. Map optional fields and type-specific attributes using
+   the displayed units and configured enum values. Booleans accept true,
+   false, 1 or 0. Dates use YYYY-MM-DD. A four-digit installation year
+   means January 1. For new assets supply installation date and required
+   attributes. Expected life defaults to the applicable material curve or
+   75 years. New inventory starts active and without geometry.
+5. Fill blanks only preserves populated values. Allow updates permits
+   replacement subject to drift checks. Blank inputs and skipped columns
+   never clear values. Review and approve every first code match separately.
+   A link may include changes. A different code on an existing identity,
+   a different identifier on an already linked asset in the same namespace,
+   ambiguous matches, local edits and invalid records block application.
+   Download the issues, investigate and submit a corrected batch.
+6. Confirm the proposed changes and select **Apply to inventory**. The
+   server rechecks authorization, current source, type definitions, record
+   versions and proposals before committing inventory, attributes, links and
+   outcomes together. One concurrent approval can succeed. On an interrupted
+   request refresh history before retrying. An unsuccessful transaction leaves
+   the batch in review. Unchanged rows skip inventory writes.
+
+Only the selected columns are staged. Seven-day visibility and cleanup rules
+are shared with dry runs. Never include credentials. Omitted assets stay in
+inventory. No geometry, lifecycle status, inspections, condition measurements,
+risk scores, forecasts, treatments, scenarios or work plans are written here.
+Updated inputs may change future calculations. Review risk and recompute
+explicitly where needed. Larger files, operational event imports, scheduled
+sync and external API access remain future work.
+
+### Regression checklist on disposable data
+
+- Test a line type and a point type in different organizations with overlapping
+  codes. Replay an identical batch and verify unchanged inventory timestamps.
+- Change one authorized number. Keep a populated field under fill-only ownership.
+  Verify both decisions and check that blank inputs preserve data.
+- Modify a mapped value locally after preview and before a subsequent upload.
+  Check rejection at commit and drift reporting on repeat.
+- Reject cross-organization IDs, disabled sources, dry-run IDs, expired batches,
+  unconfirmed links and repeated approvals. Force a second-row failure, verify
+  rollback of the first row and link, then race two retries.

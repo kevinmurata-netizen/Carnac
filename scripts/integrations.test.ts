@@ -1,6 +1,7 @@
 // Synthetic records only. Run with npm run qa:integrations, without a database.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readCsv, csvSettings, destinations } from "../src/domain/integrations/csv";
 import { profileConfig, previewInput, transition, readJson } from "../src/domain/integrations/workflow";
 import { reconcile, type Snapshot } from "../src/domain/integrations/reconciliation";
 import type { AssetSpec, FieldSpec } from "../src/domain/integrations/mapping";
@@ -254,4 +255,27 @@ test("dry run bounds count UTF-8 bytes and require a mapped identity", () => {
     assert.equal(previewInput.safeParse(bad).success, false);
   assert.equal(profileConfig.safeParse(profile).success, true);
   assert.equal(profileConfig.safeParse({ ...profile, rules: profile.rules.slice(1) }).success, false);
+});
+
+test("CSV preserves text identifiers, BOM, quoted delimiters and multiline values", () => {
+  const file = readCsv('\uFEFFID, Label ,Description\r\n0007,"Station, East","Line 1\r\nLine 2"\r\n');
+  assert.deepEqual(file.headers, ["ID", "Label", "Description"]);
+  assert.deepEqual(file.rows, [{ ID: "0007", Label: "Station, East", Description: "Line 1\r\nLine 2" }]);
+});
+
+test("CSV rejects ambiguous headers, ragged records, broken quotes and oversized batches", () => {
+  for (const text of ["", "id", "id,\nx,y", "id,ID\n1,2", "id,code\nx", 'id\n"abc', "id\n\0", "constructor\n1",
+    "id\n" + "1\n".repeat(101), "id\n" + "x".repeat(512000)]) assert.throws(() => readCsv(text));
+  assert.equal(readCsv("id\n" + "1\n".repeat(100)).rows.length, 100);
+});
+
+test("CSV settings restrict ownership and derive typed destinations from metadata", () => {
+  const config = { format: "asset-csv-v1", namespace: "A", typeId: "m", mode: "update",
+    externalId: "ID", assetCode: "Code", fields: [{ input: "Crew", target: "department", policy: "fill" }] };
+  assert.equal(csvSettings.safeParse(config).success, true);
+  assert.equal(csvSettings.safeParse({ ...config, organizationId: "other" }).success, false);
+  assert.equal(csvSettings.safeParse({ ...config, fields: [...config.fields, ...config.fields] }).success, false);
+  const list = destinations([{ code: "HEIGHT", label: "Height", dataType: "NUMBER", isRequired: true, unit: "ft" }]);
+  assert.deepEqual(list.at(-1), { target: "attributes.HEIGHT", label: "Height (ft)", conversion: "number", required: true });
+  assert.equal(list.some(f => ["status", "condition", "risk"].includes(f.target)), false);
 });
