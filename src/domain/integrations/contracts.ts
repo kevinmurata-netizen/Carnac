@@ -10,7 +10,7 @@ const fields = z.record(
   value
 );
 const position = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
-const geometry = z.discriminatedUnion("type", [
+export const geometry = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("Point"), coordinates: position }),
   z.strictObject({
     type: z.literal("LineString"),

@@ -249,3 +249,54 @@ sync and external API access remain future work.
 - Reject cross-organization IDs, disabled sources, dry-run IDs, expired batches,
   unconfirmed links and repeated approvals. Force a second-row failure, verify
   rollback of the first row and link, then race two retries.
+
+## Phases 1B–1E · GIS and history imports
+
+Under Settings → Administration → Integrations → GIS & history imports,
+choose an enabled source, a stable layer or site name and one asset type.
+Keep the source and namespace stable across uploads. Use exact inventory
+codes including leading zeros, or specify the namespace of asset links
+registered for that source. Import missing assets through Phase 1A first.
+
+Each UTF-8 file holds 1–100 records up to 512 KB. Map columns, check the
+preview and approve or cancel. A new mapping version preserves prior previews.
+A blocked row prevents the entire batch. Approval rechecks the data in one
+transaction. Upload again after a conflict or seven days. Use only necessary
+fields. Mapped notes, inspector emails and coordinates may be sensitive.
+Preview expiry does not remove applied records.
+
+| Phase | Format | Example input fields |
+| --- | --- | --- |
+| 1B GIS | GeoJSON FeatureCollection | GlobalID, asset, geometry |
+| 1C Inspections | CSV | externalId,asset,date,inspector,answer.VALUE |
+| 1D Failures | CSV | externalId,asset,date,type,severity,repairCost,customersAffected |
+| 1E Completed maintenance | CSV | externalId,asset,date,activity,workOrder,totalCost |
+
+- Export GIS as WGS84 longitude first. Use text identifiers and a Point or
+  connected LineString. Confirm links to existing locations individually.
+  Check the old and proposed coordinates. PostGIS measures the full line.
+  Supported length units allow filling an empty configured measure. A difference
+  over 5% raises a warning and preserves the recorded length. Local geometry
+  edits and conflicting ownership require review.
+- Use ISO dates or timestamps with an explicit zone. Select an active whole-asset
+  inspection template and map its required questions by code. Match an active
+  inspector email. Check the computed score before approval.
+- Match the configured failure type code. Review severity, downtime and costs.
+- Send completed work only. Use one stable activity ID per event, even when
+  several activities share a work order. Separate asset references with a pipe
+  (01|02). Each linked asset shows the same activity on its Maintenance tab.
+  Count costs once per activity across the network.
+- Replays skip unchanged records. A changed historical event under the same
+  identity blocks the batch. Investigate the difference before retrying.
+  Assigning a new ID to a correction could duplicate history.
+- Imports use manual files. No scheduled retrieval or upstream writes.
+  Review downstream risk and scenario inputs separately.
+
+### Verification
+
+Run `npm run qa:integrations`. On a disposable PostGIS fixture with two
+organizations, import each example, repeat it and check skipped counts.
+Change a linked line and inspect the length warning. Change an event and
+check blocking. Approve competing previews and check that only one succeeds.
+Check administrator isolation and inspector denial, then confirm shared
+maintenance appears on both assets with one stored cost.

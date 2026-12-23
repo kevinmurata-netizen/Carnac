@@ -331,3 +331,13 @@ the Phase 0.2 schema and separate asset-csv-v1 profile mappings. Keep dry-run
 actions isolated. See [CSV synchronization](INTEGRATIONS.md#phase-1a-inventory-synchronization)
 for limits, field policies, replay and regression checks. Geometry stays in
 the existing workflows until Phase 1B.
+
+## GIS and history synchronization (Phases 1B–1E)
+
+Both products share /settings/integrations/history. The history-v1 profiles
+and runs use the integration foundation. See docs/INTEGRATIONS.md for inputs
+and approval rules. The history service recomputes each proposal at approval.
+Inspection and failure imports add operational history, which can affect later
+calculations. Maintenance is informational and uses a separate activity identity
+plus tenant-scoped links to multiple assets. No import reruns saved scenarios
+or modifies model formulas, treatment rules or risk configuration.

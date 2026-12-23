@@ -266,6 +266,7 @@ model Asset {
 
   @@unique([organizationId, assetCode])
   @@index([assetTypeId])
+  maintenanceLinks MaintenanceEventAsset[]
   integrationLinks IntegrationExternalId[]
   @@unique([organizationId, id])
   @@map("assets")
@@ -1949,6 +1950,7 @@ model IntegrationSource {
   updatedAt      DateTime     @updatedAt
   profiles       IntegrationProfile[]
   identities     IntegrationExternalId[]
+  maintenanceEvents MaintenanceEvent[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, name])
@@ -2040,4 +2042,45 @@ model IntegrationRunItem {
   @@index([organizationId, runId, status])
   @@index([expiresAt])
   @@map("integration_run_items")
+}
+
+// A work order may contain several separately identified activities. Store
+// each activity total once, even when it covers several assets.
+model MaintenanceEvent {
+  id             String @id @default(cuid())
+  organizationId String
+  sourceId       String
+  source         IntegrationSource @relation(fields: [organizationId, sourceId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  namespace      String @db.VarChar(512)
+  externalId     String @db.VarChar(512)
+  workOrder      String?
+  activity       String
+  category       String?
+  reportedAt     DateTime?
+  completedAt    DateTime
+  labourCost     Decimal? @db.Decimal(16, 2)
+  materialCost   Decimal? @db.Decimal(16, 2)
+  contractorCost Decimal? @db.Decimal(16, 2)
+  totalCost      Decimal? @db.Decimal(16, 2)
+  downtimeHours  Float?
+  notes          String?
+  createdBy      String
+  createdAt      DateTime @default(now())
+  assets         MaintenanceEventAsset[]
+
+  @@unique([organizationId, id], map: "maintenance_owner")
+  @@unique([organizationId, sourceId, namespace, externalId], map: "maintenance_identity")
+  @@map("maintenance_events")
+}
+
+model MaintenanceEventAsset {
+  organizationId String
+  eventId        String
+  assetId        String
+  event          MaintenanceEvent @relation(fields: [organizationId, eventId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  asset          Asset @relation(fields: [organizationId, assetId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([organizationId, eventId, assetId])
+  @@index([organizationId, assetId], map: "maintenance_by_asset")
+  @@map("maintenance_event_assets")
 }

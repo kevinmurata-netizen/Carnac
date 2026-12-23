@@ -9,6 +9,7 @@ import { latestComponentReadings } from "@/server/component-inspections";
 import { getFacilityGeoJSON, getNetworkGeoJSON } from "@/server/geo";
 import { getConditionHistoryForAsset } from "@/server/condition";
 import { listInspections, summarizeInspectionScore } from "@/server/inspections";
+import { assetMaintenance } from "@/server/integrations/history";
 import { listFailuresForAsset } from "@/server/failures";
 import { getRiskForAsset } from "@/server/risk";
 import { getForecastForAsset } from "@/server/deterioration";
@@ -82,12 +83,13 @@ export default async function AssetDetailPage({
   // facility query, which is the one that knows how to describe it.
   const isPoint = asset.location != null && (asset.location.endLat == null || asset.location.endLng == null);
 
-  const [[rollup], geojson, conditionHistory, inspections, failures, risk, forecast, recommendation, lcca] = await Promise.all([
+  const [[rollup], geojson, conditionHistory, inspections, failures, maintenance, risk, forecast, recommendation, lcca] = await Promise.all([
     rollUpAssets(organizationId, [asset.id]),
     isPoint ? getFacilityGeoJSON(organizationId, [asset.id]) : getNetworkGeoJSON(organizationId, [asset.id]),
     getConditionHistoryForAsset(organizationId, asset.id),
     listInspections(organizationId, { assetId: asset.id }),
     listFailuresForAsset(organizationId, asset.id),
+    assetMaintenance(organizationId, asset.id),
     getRiskForAsset(organizationId, asset.id),
     getForecastForAsset(organizationId, asset.id),
     getRecommendationForAsset(organizationId, asset.id),
@@ -278,6 +280,7 @@ export default async function AssetDetailPage({
           <TabsTrigger value="inspections">Inspection History</TabsTrigger>
           <TabsTrigger value="condition">Condition</TabsTrigger>
           <TabsTrigger value="failures">Failures</TabsTrigger>
+          <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
           <TabsTrigger value="deterioration">Deterioration</TabsTrigger>
           <TabsTrigger value="risk">Risk</TabsTrigger>
           <TabsTrigger value="treatments">Treatments</TabsTrigger>
@@ -410,6 +413,26 @@ export default async function AssetDetailPage({
               </CardContent>
             </Card>
           )}
+        </TabsContent>
+
+        <TabsContent value="maintenance" className="mt-4">
+          <Card>
+            <CardHeader><CardTitle>Completed maintenance</CardTitle></CardHeader>
+            <CardContent className="divide-y">
+              {!maintenance.length && <p className="text-sm text-muted-foreground">No completed maintenance recorded.</p>}
+              {maintenance.map(event => (
+                <article key={event.id} className="space-y-1 py-3 text-sm">
+                  <h3 className="font-semibold">{event.activity} · {formatDate(event.completedAt)}</h3>
+                  <p>{event.source.name} · {event.workOrder ?? event.externalId} · {event.category ?? "Maintenance"}</p>
+                  <p>Activity total {event.totalCost?.toFixed(2) ?? "—"} · Labour {event.labourCost?.toFixed(2) ?? "—"} · Materials {event.materialCost?.toFixed(2) ?? "—"} · Contractor {event.contractorCost?.toFixed(2) ?? "—"}</p>
+                  {event._count.assets > 1 && <p>Shared across {event._count.assets} assets. Costs cover the entire activity.</p>}
+                  {event.downtimeHours != null && <p>Downtime {event.downtimeHours} hours</p>}
+                  {event.reportedAt && <p>Reported {formatDate(event.reportedAt)}</p>}
+                  {event.notes && <p className="whitespace-pre-wrap break-words">{event.notes}</p>}
+                </article>
+              ))}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="failures" className="mt-4">

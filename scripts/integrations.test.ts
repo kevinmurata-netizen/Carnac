@@ -1,4 +1,5 @@
 // Synthetic records only. Run with npm run qa:integrations, without a database.
+import { readBatch, parseShape, amount, instant, flag, lengthInUnits } from "../src/domain/integrations/history";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readCsv, csvSettings, destinations } from "../src/domain/integrations/csv";
@@ -278,4 +279,37 @@ test("CSV settings restrict ownership and derive typed destinations from metadat
   const list = destinations([{ code: "HEIGHT", label: "Height", dataType: "NUMBER", isRequired: true, unit: "ft" }]);
   assert.deepEqual(list.at(-1), { target: "attributes.HEIGHT", label: "Height (ft)", conversion: "number", required: true });
   assert.equal(list.some(f => ["status", "condition", "risk"].includes(f.target)), false);
+});
+
+test("GIS preserves text IDs, rejects CRS overrides and invalid coordinates", () => {
+  const feature = { type: "Feature", properties: { asset: "001", numeric: 42 },
+    geometry: { type: "Point", coordinates: [-97, 32] } };
+  const batch = { type: "FeatureCollection", features: [feature] };
+  const file = readBatch("GEOMETRY", JSON.stringify(batch));
+  assert.deepEqual(file.headers, ["asset"]);
+  assert.equal(file.rows[0].fields.asset, "001");
+  assert.deepEqual(parseShape(file.rows[0].shape), feature.geometry);
+  assert.throws(() => readBatch("GEOMETRY", JSON.stringify({ ...batch, crs: {} })));
+  assert.throws(() => parseShape({ type: "Point", coordinates: [181, 32] }));
+  assert.throws(() => readBatch("GEOMETRY", JSON.stringify({ ...batch, features: Array(101).fill(feature) })));
+});
+
+test("line measurements convert only recognized units", () => {
+  assert.equal(lengthInUnits(30.48, "ft"), 100);
+  assert.equal(lengthInUnits(1609.344, "mi"), 1);
+  assert.equal(lengthInUnits(2, "unknown"), null);
+});
+
+test("history preserves zero, multiple references and explicit time zones", () => {
+  const row = readBatch("MAINTENANCE", "externalId,asset,totalCost\n001,01|02,0").rows[0];
+  assert.equal(row.fields.asset, "01|02");
+  assert.equal(amount(row.fields.totalCost, true), 0);
+  assert.equal(amount(""), null);
+  assert.equal(flag("no"), false);
+  assert.throws(() => flag("maybe"));
+  assert.throws(() => amount("5.129", true));
+  assert.throws(() => amount("-1"));
+  assert.equal(instant("2024-03-02T03:00:00+03:00"), "2024-03-02T00:00:00.000Z");
+  assert.throws(() => instant("2024-03-02T03:00:00"));
+  assert.throws(() => instant("2025-02-29"));
 });

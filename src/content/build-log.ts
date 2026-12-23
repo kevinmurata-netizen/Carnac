@@ -29,6 +29,13 @@ export type BuildEntry = {
 
 export const ENTRIES: BuildEntry[] = [
   {
+    date: "2026-12-23",
+    title: "Import GIS locations and asset history",
+    summary: "Administrators can preview and approve GIS features, inspections, failures and completed maintenance in Integrations.",
+    changes: ["Check mapped lengths against recorded values and review conflicts before applying a batch.", "See shared work on each linked asset’s Maintenance tab. Each activity stores its costs once."],
+    note: "Apply the integration foundation and maintenance history migrations on every site before rollout.",
+  },
+  {
     date: "2026-12-22",
     title: "Synchronize assets from CSV",
     summary: "Administrators can map CSV columns, review changes and approve inventory updates under Settings → Administration → Integrations.",
