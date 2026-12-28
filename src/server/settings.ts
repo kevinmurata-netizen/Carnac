@@ -553,9 +553,9 @@ function materialOf(applicability: unknown): string | null {
  * curve rather than continuing to shape the forecast invisibly.
  */
 export async function getCurvesByAssetType(
-  organizationId: string
+  organizationId: string, db: Prisma.TransactionClient = prisma
 ): Promise<(assetTypeId: string | null | undefined) => Record<string, CurveParams>> {
-  const models = await prisma.deteriorationModel.findMany({
+  const models = await db.deteriorationModel.findMany({
     where: { assetType: modelledType(organizationId), isActive: true },
     include: { parameters: true },
   });

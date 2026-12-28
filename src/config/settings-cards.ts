@@ -14,6 +14,7 @@ import {
   Layers,
   Map as MapIcon,
   Palette,
+  Plug,
   Route,
   Ruler,
   ListChecks,
@@ -75,6 +76,8 @@ export type SettingsCard = {
    * one for this card specifically.
    */
   replaces?: string;
+  /** Fixed access, excluded from the editable role matrix. */
+  administratorOnly?: boolean;
 };
 
 export const SETTINGS_CARDS: SettingsCard[] = [
@@ -151,6 +154,15 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   },
 
   // ---- Administration ----
+  {
+    key: "integrations",
+    href: "/settings/integrations",
+    tab: "administration",
+    title: "Integrations",
+    icon: Plug,
+    detail: "Register GIS and maintenance systems as sources for future imports.",
+    administratorOnly: true,
+  },
   {
     key: "users",
     href: "/administration/users",

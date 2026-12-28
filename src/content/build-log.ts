@@ -29,6 +29,55 @@ export type BuildEntry = {
 
 export const ENTRIES: BuildEntry[] = [
   {
+    date: "2026-12-23",
+    title: "Import GIS locations and asset history",
+    summary: "Administrators can preview and approve GIS features, inspections, failures and completed maintenance in Integrations.",
+    changes: ["Check mapped lengths against recorded values and review conflicts before applying a batch.", "See shared work on each linked asset’s Maintenance tab. Each activity stores its costs once."],
+    note: "Apply the integration foundation and maintenance history migrations on every site before rollout.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Synchronize assets from CSV",
+    summary: "Administrators can map CSV columns, review changes and approve inventory updates under Settings → Administration → Integrations.",
+    changes: ["Save mappings for repeat uploads, confirm new links and keep local edits safe. Imports never delete assets or rerun plans."],
+    note: "Requires the integration foundation migration. No further migration.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Review integration dry runs",
+    summary: "Administrators can save mapping versions, preview sample rows and approve a dry run under Settings → Administration → Integrations.",
+    changes: ["Review proposed differences and conflicts, cancel a run or verify it against current data. Dry runs skip all operational changes."],
+    note: "No additional migration. Requires the integration foundation migration.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Check incoming records for conflicts",
+    summary: "Added internal checks for repeated identifiers, local edits and conflicting asset matches before future imports.",
+    changes: ["Mapping rules can translate dates, units and codes. Existing Data Import and planning calculations are unchanged."],
+    note: "No migration.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Register integration sources",
+    summary: "Administrators can register GIS and maintenance systems under Settings → Administration → Integrations.",
+    changes: ["Add, rename, enable or disable sources. Registration stores a name and system type without connecting to the external system."],
+    note: "No additional migration. Requires the integration foundation migration.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Prepare storage for repeat imports",
+    summary: "Added the database design for connecting utility records to their source and tracking import reviews.",
+    changes: ["New sources start disabled. Existing imports and planning calculations stay unchanged."],
+    note: "Apply 20261222120000_integration_foundation on every site before merging.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Prepare for repeat imports from utility systems",
+    summary: "Added internal checks for records from asset registers, GIS and maintenance systems.",
+    changes: ["Sample water and power records check how duplicate identifiers and invalid data are handled. Existing Data Import works as before."],
+    note: "No migration.",
+  },
+  {
     date: "2026-11-13",
     title: "Print and share scenario reports",
     summary: "Scenario Run Summary can now be printed or saved as a PDF for managers and administration teams.",

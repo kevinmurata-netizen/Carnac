@@ -23,7 +23,7 @@ import { getCurvesByAssetType } from "@/server/settings";
 
 /** Typical expected life when a row gives none — the same default the app
  * uses wherever an asset's own is missing. */
-const DEFAULT_EXPECTED_LIFE = 75;
+export const DEFAULT_EXPECTED_LIFE = 75;
 
 export type ImportColumnKind = "text" | "number" | "integer" | "date" | "boolean" | "enum";
 

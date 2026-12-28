@@ -433,3 +433,31 @@ anything they had changed.
 - **The demo data is entirely synthetic** — a fictional utility, fictional
   addresses, no real people — so exposure risk is low. It is still a public URL:
   anyone who has it reaches the login page.
+
+### Phase 0.2 integration storage
+
+Migration [20261222120000_integration_foundation](prisma/migrations/20261222120000_integration_foundation/migration.sql)
+is shared by Hydrocore and Powercore. The same atomic SQL supports owner-run
+production installation and verified replay. Use the normal migration workflow
+above on every site before merge. If applied manually, record it as applied
+in Prisma after successful verification. No backfill, credentials or environment
+changes are required. Schedule a quiet window because three unique indexes
+on assets, inspections and failure events briefly block writes while building.
+The five-second lock timeout limits lock acquisition only. On an error roll back
+any open transaction, investigate the conflicting objects or locks and retry
+only after resolving them. A partial installation requires review.
+
+## GIS and history import prerequisites (Phases 1B–1E)
+
+Before merging, the owner must verify each Hydrocore and Powercore database
+and apply any missing reviewed migrations in order. Use the existing manual
+migration procedure on each site.
+
+1. prisma/migrations/20261222120000_integration_foundation/migration.sql
+2. prisma/migrations/20261223120000_maintenance_history/migration.sql
+
+Confirm maintenance_events, maintenance_event_assets and their tenant keys
+exist before rollout. Asset detail reads these tables even without imports.
+No backfill, credentials or deployment configuration changes are required.
+After rollout verify the administrator import page and an asset Maintenance
+tab on both products. For application rollback leave the additive tables intact.

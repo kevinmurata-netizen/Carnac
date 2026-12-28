@@ -305,3 +305,39 @@ Reports › Scenario Run Summary reads the latest saved results and the funded p
 - Optional: move the power sample network off McPherson, Kansas.
 - Local clean-up: throwaway database `carnac_settest`, and test waterlines
   `LS-TEST-1`…`4` in the local dev database.
+
+## 8. Integration framework
+
+Phase 0.1 adds normalized inbound record contracts and synthetic checks for both products. Run `npm run qa:integrations` without a database. See [the integration design](INTEGRATIONS.md) for the proposed persistence and approval workflow. Existing Data Import is unchanged.
+
+Phase 0.2 defines five integration tables in migration
+`20261222120000_integration_foundation`. Sources default to disabled.
+Phase 0.3 lets administrators manage source metadata under Settings → Administration → Integrations. Other roles cannot read or change sources, even through a saved permission override. Enabling a source does not initiate synchronization. The schema includes SQL-only
+constraints and an immutable profile trigger. Preserve them in future migrations.
+
+Phase 0.4 adds a pure mapping and reconciliation engine for the five record
+kinds. It requires a trusted, organization-scoped snapshot and performs no
+writes. Phase 0.5 connects the profile editor, snapshot loader and approval workflow for dry runs only.
+See [preview contracts and an example](INTEGRATIONS.md#phase-04-preview-engine).
+
+Phase 0.5 is under Settings → Administration → Integrations → Profiles & dry runs.
+Approvals apply only to dry runs. Verification records skipped rows. The latest
+50 summaries appear in history. Details expire after seven days and are cleared
+when the organization next stages a preview. See the [dry-run guide](INTEGRATIONS.md#phase-05-dry-runs).
+
+Phase 1A adds **Sync assets from CSV** beside Profiles & dry runs. This
+administrator workflow can write inventory after explicit approval. It uses
+the Phase 0.2 schema and separate asset-csv-v1 profile mappings. Keep dry-run
+actions isolated. See [CSV synchronization](INTEGRATIONS.md#phase-1a-inventory-synchronization)
+for limits, field policies, replay and regression checks. Geometry stays in
+the existing workflows until Phase 1B.
+
+## GIS and history synchronization (Phases 1B–1E)
+
+Both products share /settings/integrations/history. The history-v1 profiles
+and runs use the integration foundation. See docs/INTEGRATIONS.md for inputs
+and approval rules. The history service recomputes each proposal at approval.
+Inspection and failure imports add operational history, which can affect later
+calculations. Maintenance is informational and uses a separate activity identity
+plus tenant-scoped links to multiple assets. No import reruns saved scenarios
+or modifies model formulas, treatment rules or risk configuration.

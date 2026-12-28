@@ -24,8 +24,8 @@ export { COMPONENT_SCOPE, isComponentScoped };
 
 /** The whole-asset condition model for a type: never a component-scoped one,
  * and never a metric, which is stored as a condition model too. */
-export async function wholeAssetConditionModel(assetTypeId: string) {
-  const models = await prisma.conditionModel.findMany({ where: { assetTypeId }, orderBy: { name: "asc" } });
+export async function wholeAssetConditionModel(assetTypeId: string, db: Prisma.TransactionClient = prisma) {
+  const models = await db.conditionModel.findMany({ where: { assetTypeId }, orderBy: { name: "asc" } });
   return models.find((m) => !isComponentScoped(m.formula) && !isDerivedMetric(m.formula)) ?? null;
 }
 
