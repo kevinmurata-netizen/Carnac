@@ -53,6 +53,8 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "
 
 const EMPTY_COLLECTION: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
+const assetTab = "h-9 flex-none rounded-t-lg rounded-b-sm border-foreground/25 bg-muted px-3 text-foreground/80 hover:border-primary hover:bg-primary/10 data-active:border-primary data-active:bg-primary data-active:font-semibold data-active:text-primary-foreground dark:data-active:border-primary dark:data-active:bg-primary dark:data-active:text-primary-foreground";
+
 export default async function AssetDetailPage({
   params,
   searchParams,
@@ -274,18 +276,21 @@ export default async function AssetDetailPage({
         {/* h-auto because the list wraps: the component's fixed height would
             clip the second row and overlap the card beneath it on narrow
             screens, where ten tabs never fit on one line. */}
-        <TabsList className="group-data-horizontal/tabs:h-auto flex-wrap">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="map">Map</TabsTrigger>
-          <TabsTrigger value="inspections">Inspection History</TabsTrigger>
-          <TabsTrigger value="condition">Condition</TabsTrigger>
-          <TabsTrigger value="failures">Failures</TabsTrigger>
-          <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
-          <TabsTrigger value="deterioration">Deterioration</TabsTrigger>
-          <TabsTrigger value="risk">Risk</TabsTrigger>
-          <TabsTrigger value="treatments">Treatments</TabsTrigger>
-          <TabsTrigger value="costs">Costs</TabsTrigger>
-          <TabsTrigger value="documents">Documents</TabsTrigger>
+        <TabsList
+          aria-label="Asset details"
+          className="group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start gap-1 border-b bg-transparent p-0 pb-1"
+        >
+          <TabsTrigger className={assetTab} value="overview">Overview</TabsTrigger>
+          <TabsTrigger className={assetTab} value="map">Map</TabsTrigger>
+          <TabsTrigger className={assetTab} value="inspections">Inspection History</TabsTrigger>
+          <TabsTrigger className={assetTab} value="condition">Condition</TabsTrigger>
+          <TabsTrigger className={assetTab} value="failures">Failures</TabsTrigger>
+          <TabsTrigger className={assetTab} value="maintenance">Maintenance</TabsTrigger>
+          <TabsTrigger className={assetTab} value="deterioration">Deterioration</TabsTrigger>
+          <TabsTrigger className={assetTab} value="risk">Risk</TabsTrigger>
+          <TabsTrigger className={assetTab} value="treatments">Treatments</TabsTrigger>
+          <TabsTrigger className={assetTab} value="costs">Costs</TabsTrigger>
+          <TabsTrigger className={assetTab} value="documents">Documents</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-4 space-y-4">

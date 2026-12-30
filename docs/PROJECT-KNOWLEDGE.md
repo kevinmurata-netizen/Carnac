@@ -266,6 +266,14 @@ sign anyone out. Pages get the session from `requireSession()` in
 `src/server/guard.ts`, never `auth()` with `session!`; route handlers and server
 actions use `auth()` and handle null themselves.
 
+### Network and inventory filters
+
+Network and inventory remember the last applied filters and asset type separately
+in browser local storage, keyed by organization, user and page. This includes
+search text. Bare page visits restore the query so exports match the view.
+Explicit links take priority. Clear sends an empty search to forget the view.
+Changing browser, site origin or device starts with fresh defaults.
+
 ### Record ids
 
 App-created rows use cuids; rows loaded from `prisma/sql/*.sql` use UUIDs. Any

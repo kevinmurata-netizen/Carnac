@@ -16,6 +16,7 @@ import { listSavedFilters } from "@/server/saved-filters";
 import { rollUpAssets, type AssetRollup } from "@/server/rollup";
 import { assetFiltersFromParams, inventoryTypeFromParams } from "@/server/grid-params";
 import { PageHeader } from "@/components/layout/page-header";
+import { RememberAssetView } from "@/components/filters/remember-asset-view";
 import { AssetFilterBar } from "@/components/filters/asset-filter-bar";
 import { SavedFilterSelect } from "@/components/filters/saved-filter-select";
 import { ColumnHeader } from "@/components/grid/column-header";
@@ -68,7 +69,14 @@ export default async function AssetsPage({
       // that governs its type — and which strategy that was, beside it.
       const rollups = await rollUpAssets(organizationId, typed.rows.map((r) => r.id));
       return (
-        <TypedAssets typed={typed} assetTypes={assetTypes} rollups={rollups} canAdd={canRecordFieldData(session)} />
+        <>
+          <RememberAssetView
+            organizationId={organizationId}
+            userId={session.user.id}
+            typeCodes={assetTypes.map((t) => t.code)}
+          />
+          <TypedAssets typed={typed} assetTypes={assetTypes} rollups={rollups} canAdd={canRecordFieldData(session)} />
+        </>
       );
     }
   }
@@ -92,6 +100,12 @@ export default async function AssetsPage({
 
   return (
     <div>
+      <RememberAssetView
+        organizationId={organizationId}
+        userId={session.user.id}
+        typeCodes={assetTypes.map((t) => t.code)}
+        filterIds={savedFilters.map((f) => f.id)}
+      />
       <PageHeader
         title={`${words.singular} Inventory`}
         description={`${countItems(assets.length, words, formatNumber(assets.length))} matching current filters`}
@@ -106,6 +120,7 @@ export default async function AssetsPage({
       </div>
 
       <AssetFilterBar
+        key={JSON.stringify(params)}
         assetLabel={words.singular}
         materials={materials}
         serviceAreas={serviceAreas}

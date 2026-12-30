@@ -16,6 +16,7 @@ import { getPopupFieldsWithLabels } from "@/server/map-settings";
 import { getConditionBands } from "@/server/settings";
 import { listSavedFilters, matchingAssetIds } from "@/server/saved-filters";
 import { PageHeader } from "@/components/layout/page-header";
+import { RememberAssetView } from "@/components/filters/remember-asset-view";
 import { AssetFilterBar } from "@/components/filters/asset-filter-bar";
 import { SavedFilterSelect } from "@/components/filters/saved-filter-select";
 import { Card, CardContent } from "@/components/ui/card";
@@ -131,6 +132,12 @@ export default async function NetworkPage({
 
   return (
     <div>
+      <RememberAssetView
+        organizationId={organizationId}
+        userId={session.user.id}
+        typeCodes={assetTypes.map((t) => t.code)}
+        filterIds={savedFilters.map((f) => f.id)}
+      />
       <PageHeader
         title={pageTitle}
         description={
@@ -153,6 +160,7 @@ export default async function NetworkPage({
           map showing only reservoirs they would narrow nothing and mislead. */}
       {showPipes && (
         <AssetFilterBar
+          key={JSON.stringify(params)}
           assetLabel={words.singular}
           materials={materials}
           serviceAreas={serviceAreas}
@@ -215,7 +223,7 @@ function AssetTypeFilter({
     }
     if (code) next.set("assetType", code);
     const query = next.toString();
-    return query ? `/network?${query}` : "/network";
+    return query ? `/network?${query}` : "/network?assetType=";
   };
 
   // The modelled type leads: it is what this map is mostly of, and what every
