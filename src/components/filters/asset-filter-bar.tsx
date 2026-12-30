@@ -15,6 +15,9 @@ const control =
 export type ConditionBandOption = { label: string; min: number; max: number };
 
 export type AssetFilterValues = {
+  type?: string;
+  assetType?: string;
+  savedFilter?: string;
   search?: string;
   minCondition?: string;
   maxCondition?: string;
@@ -128,6 +131,9 @@ export function AssetFilterBar({
 
   return (
     <form method="get" action={action} className="mb-4 rounded-lg border bg-card p-4">
+      {values.type && <input type="hidden" name="type" value={values.type} />}
+      {values.assetType && <input type="hidden" name="assetType" value={values.assetType} />}
+      {values.savedFilter && <input type="hidden" name="savedFilter" value={values.savedFilter} />}
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Search" htmlFor="search">
           <input
@@ -241,7 +247,7 @@ export function AssetFilterBar({
             Apply
           </Button>
           {hasAny && (
-            <Button nativeButton={false} size="sm" variant="ghost" render={<Link href={action}>Clear</Link>} />
+            <Button nativeButton={false} size="sm" variant="ghost" render={<Link href={`${action}?search=`}>Clear</Link>} />
           )}
         </div>
       </div>

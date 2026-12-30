@@ -29,6 +29,16 @@ export type BuildEntry = {
 
 export const ENTRIES: BuildEntry[] = [
   {
+    date: "2026-12-30",
+    title: "Clearer asset tabs and remembered filters",
+    summary: "Network and inventory each remember your last asset type and applied filters in this browser.",
+    changes: [
+      "Asset detail tabs have separate borders and a highlighted selection.",
+      "Apply keeps the selected type and saved filter. Clear resets the view for that page.",
+    ],
+    note: "No migration.",
+  },
+  {
     date: "2026-12-23",
     title: "Import GIS locations and asset history",
     summary: "Administrators can preview and approve GIS features, inspections, failures and completed maintenance in Integrations.",

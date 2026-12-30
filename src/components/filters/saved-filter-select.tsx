@@ -27,6 +27,7 @@ export function SavedFilterSelect({
     const next = new URLSearchParams(params.toString());
     if (id) next.set("savedFilter", id);
     else next.delete("savedFilter");
+    if (!next.size && (pathname === "/assets" || pathname === "/network")) next.set("savedFilter", "");
     const query = next.toString();
     router.push(query ? `${pathname}?${query}` : pathname);
   };
